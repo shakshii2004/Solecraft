@@ -1,16 +1,62 @@
-# React + Vite
+## SoleCraft – Shoe Customization & E-Commerce Website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SoleCraft is a frontend-based shoe customization and e-commerce web application built using React.js.
+The project simulates a real-world online shoe store with product browsing, wishlist, cart, and customization features.
+It is designed with a scalable structure so backend services can be integrated later.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Browse shoes by category (Lifestyle, Running, Limited)
+- Search and sort products
+- Wishlist functionality
+- Add to cart and remove from cart
+- Move items between wishlist and cart
+- Order summary with price calculation
+- Shoe customization page
+- Authentication-aware cart flow
+- Informational pages (FAQ, Returns, Order Tracking, Privacy Policy)
+- Tech Stack
+- React.js
+- React Router DOM
+- Context API
+- Tailwind CSS
+  
+## Project Structure
 
-## React Compiler
+- src
+1. components – Navbar, Footer, Support Pages
+2. pages – Landing, Collection, Product, Cart, Wishlist, Login
+3. context – Cart, Wishlist, Auth
+4. data – Product data
+5. App.jsx
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## How to Run the Project
 
-## Expanding the ESLint configuration
+- Clone the repository
+- Install dependencies
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Start the development server
+
+- npm install
+- npm run dev
+
+## Future Scope
+
+- Backend authentication
+- Payment gateway integration
+- Database-driven cart and wishlist
+- Admin dashboard
+- Product reviews and ratings
+
+## Purpose
+
+This project was developed for learning, academic submission, and portfolio demonstration.
+It focuses on frontend architecture, state management, and clean UI design.
+
+## Author
+
+Developed by Shakshi
+
+## License
+
+This project is for educational and portfolio use only.
