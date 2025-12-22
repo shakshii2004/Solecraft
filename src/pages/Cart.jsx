@@ -217,7 +217,7 @@ const Cart = () => {
               </div>
 
               <button
-                className="mt-6 w-full px-6 py-3 rounded-full bg-black text-white text-sm font-semibold hover:bg-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition"
+                className="mt-6 w-full px-6 py-3 rounded-full bg-black text-white text-sm font-semibold hover:bg-gray-900 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer transition"
                 onClick={handleCheckout}
                 disabled={isCheckoutDisabled}
               >

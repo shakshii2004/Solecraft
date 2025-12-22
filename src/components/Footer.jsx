@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
 import {
-  FaInstagram,
   FaTwitter,
   FaLinkedin,
   FaGithub,
@@ -151,25 +150,16 @@ const Footer = () => {
             {/* Social Links */}
             <div className="flex gap-3 mt-6">
               <a
-                href="https://instagram.com"
+                href="https://x.com/akhand_06x"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 border border-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:border-gray-700 transition"
-                title="Instagram"
-              >
-                <FaInstagram size={18} />
-              </a>
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-10 h-10 border border-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:border-gray-700 transition"
-                title="Twitter"
+                title="X"
               >
                 <FaTwitter size={18} />
               </a>
               <a
-                href="https://linkedin.com"
+                href="https://www.linkedin.com/in/akhand-pratap-singh-286770275/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 border border-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:border-gray-700 transition"
@@ -178,7 +168,7 @@ const Footer = () => {
                 <FaLinkedin size={18} />
               </a>
               <a
-                href="https://github.com"
+                href="https://github.com/Akhand0ps/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 border border-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:border-gray-700 transition"
