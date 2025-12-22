@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import shoe from "../assets/shoe.png";
-import { products } from "../data/products";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
+import api from "../api/axios";
 
 const colorOptions = [
   {
@@ -78,33 +79,76 @@ const sizeOptions = [4,5,6, 7, 8, 9, 10, 11];
 const Customize = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const productId = searchParams.get("product");
-  const productFromQuery = products.find((p) => p.id === productId);
+  const productSlug = searchParams.get("product");
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
+  const { success, error } = useToast();
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedSku, setSelectedSku] = useState(null);
 
   const [selectedColor, setSelectedColor] = useState(colorOptions[0]);
   const [selectedMaterial, setSelectedMaterial] = useState(materialOptions[0]);
   const [selectedSize, setSelectedSize] = useState(9);
   const [quantity, setQuantity] = useState(1);
 
-  const previewImage = productFromQuery ? productFromQuery.image : shoe;
-  const previewName = productFromQuery
-    ? productFromQuery.name
-    : "SoleCraft Flex Runner";
+  // Fetch product from server
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        const { data } = await api.get(`/product/products`);
+        const allProducts = data.Products || data.products || [];
+        
+        // Find product by slug or ID
+        let found = null;
+        if (productSlug) {
+          found = allProducts.find(p => p.slug === productSlug || p._id === productSlug);
+        } else {
+          found = allProducts[0];
+        }
+        
+        if (found) {
+          setProduct(found);
+          // Set first available size
+          if (found.variants && found.variants.length > 0) {
+            setSelectedSku(found.variants[0].sku);
+            setSelectedSize(found.variants[0].size || 9);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch product:", error);
+        setProduct(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProduct();
+  }, [productSlug]);
+
+  const previewImage = product?.imageUrl?.[0] || product?.media?.[0] || shoe;
+  const previewName = product?.title || "SoleCraft Flex Runner";
   const currentMaterialOverlay =
     materialOverlays[selectedMaterial] || materialOverlays.Mesh;
 
-  const parsePrice = (priceString) => {
-    if (!priceString) return 0;
-    const numeric = priceString.replace(/[^\d]/g, "");
-    return Number(numeric || 0);
-  };
+  // Get available sizes from product variants
+  const availableSizes = product?.variants?.map(v => v.size) || sizeOptions;
+
+  // Update SKU when size changes
+  useEffect(() => {
+    if (product?.variants) {
+      const selectedVariant = product.variants.find(v => v.size === selectedSize);
+      if (selectedVariant) {
+        setSelectedSku(selectedVariant.sku);
+      }
+    }
+  }, [selectedSize, product]);
 
   const handleReset = () => {
     setSelectedColor(colorOptions[0]);
     setSelectedMaterial(materialOptions[0]);
-    setSelectedSize(9);
+    setSelectedSize(availableSizes[0] || 9);
     setQuantity(1);
   };
 
@@ -115,40 +159,50 @@ const Customize = () => {
     });
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!isAuthenticated) {
-      alert("Please log in to add products to your cart.");
+      error("Please log in to add products to your cart.");
       navigate("/login");
       return;
     }
 
-    const basePrice = productFromQuery
-      ? parsePrice(productFromQuery.price)
-      : 4999;
+    if (!selectedSku) {
+      error("Please select a size");
+      return;
+    }
 
-    const cartItem = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      productId: productFromQuery?.id || "custom",
-      name: previewName,
-      variant: `${selectedColor.label} · ${selectedMaterial}`,
-      size: selectedSize,
-      quantity,
-      price: basePrice,
-      image: previewImage,
+    const customizations = {
+      color: selectedColor.label,
+      material: selectedMaterial,
     };
 
-    addToCart(cartItem);
-    alert("Added to cart!");
+    const result = await addToCart(selectedSku, quantity, customizations);
+    
+    if (result.success) {
+      success("Added to cart!");
+      handleReset();
+    } else {
+      error(result.message || "Failed to add to cart");
+    }
   };
 
   return (
     <>
       <Navbar />
 
-      <main className="pt-24 px-5 md:px-10 pb-16 bg-gray-50 min-h-screen">
-        <section className="max-w-6xl mx-auto grid gap-10 md:grid-cols-2 items-start">
-          {/* Preview */}
-          <div className="relative bg-linear-to-br from-slate-950 via-slate-900 to-slate-800 rounded-3xl text-white p-8 shadow-xl overflow-hidden">
+      <main className="pt-24 px-5 md:px-10 pb-16 bg-white min-h-screen">
+        {loading ? (
+          <div className="max-w-6xl mx-auto py-20 text-center text-gray-400">
+            Loading product...
+          </div>
+        ) : !product ? (
+          <div className="max-w-6xl mx-auto py-20 text-center text-gray-400">
+            Product not found
+          </div>
+        ) : (
+          <section className="max-w-6xl mx-auto grid gap-10 md:grid-cols-2 items-start">
+            {/* Preview */}
+            <div className="relative bg-linear-to-br from-slate-950 via-slate-900 to-slate-800 rounded-3xl text-white p-8 shadow-xl overflow-hidden">
             <div className="absolute -right-32 -top-32 h-72 w-72 bg-sky-500/20 blur-3xl" />
             <div className="absolute -left-20 bottom-0 h-64 w-64 bg-fuchsia-500/10 blur-3xl" />
 
@@ -214,10 +268,10 @@ const Customize = () => {
                 Qty: <span className="font-semibold">{quantity}</span>
               </span>
             </div>
-          </div>
+            </div>
 
-          {/* Controls */}
-          <div className="space-y-8 text-left">
+            {/* Controls */}
+            <div className="space-y-8 text-left">
             {/* Colors */}
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">
@@ -233,7 +287,7 @@ const Customize = () => {
                     key={color.id}
                     type="button"
                     onClick={() => setSelectedColor(color)}
-                    className={`relative h-10 w-10 rounded-full border-2 transition-transform ${
+                    className={`relative h-10 w-10 rounded-full border-2 transition-transform cursor-pointer ${
                       selectedColor.id === color.id
                         ? "border-black scale-110"
                         : "border-gray-300 hover:border-gray-500"
@@ -265,7 +319,7 @@ const Customize = () => {
                     key={mat}
                     type="button"
                     onClick={() => setSelectedMaterial(mat)}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${
+                    className={`px-4 py-2 rounded-full text-xs font-semibold border transition cursor-pointer ${
                       selectedMaterial === mat
                         ? "bg-black text-white border-black"
                         : "bg-white text-gray-700 border-gray-300 hover:border-black"
@@ -284,12 +338,12 @@ const Customize = () => {
                   Size (UK)
                 </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {sizeOptions.map((size) => (
+                  {availableSizes.map((size) => (
                     <button
                       key={size}
                       type="button"
                       onClick={() => setSelectedSize(size)}
-                      className={`w-10 h-10 rounded-full text-xs font-semibold border transition ${
+                      className={`w-10 h-10 rounded-full text-xs font-semibold border transition cursor-pointer ${
                         selectedSize === size
                           ? "bg-black text-white border-black"
                           : "bg-white text-gray-700 border-gray-300 hover:border-black"
@@ -309,7 +363,7 @@ const Customize = () => {
                   <button
                     type="button"
                     onClick={() => handleQuantityChange(-1)}
-                    className="px-4 py-2 text-sm font-semibold hover:bg-gray-100"
+                    className="px-4 py-2 text-sm font-semibold hover:bg-gray-100 cursor-pointer"
                   >
                     −
                   </button>
@@ -319,7 +373,7 @@ const Customize = () => {
                   <button
                     type="button"
                     onClick={() => handleQuantityChange(1)}
-                    className="px-4 py-2 text-sm font-semibold hover:bg-gray-100"
+                    className="px-4 py-2 text-sm font-semibold hover:bg-gray-100 cursor-pointer"
                   >
                     +
                   </button>
@@ -332,20 +386,21 @@ const Customize = () => {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="px-6 py-3 rounded-full bg-black text-white text-sm font-semibold hover:bg-gray-900 transition"
+                className="px-6 py-3 rounded-full bg-black text-white text-sm font-semibold hover:bg-gray-900 transition cursor-pointer"
               >
                 Add to cart
               </button>
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-6 py-3 rounded-full border border-gray-300 text-sm font-semibold hover:border-black transition"
+                className="px-6 py-3 rounded-full border border-gray-300 text-sm font-semibold hover:border-black transition cursor-pointer"
               >
                 Reset
               </button>
             </div>
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
       </main>
 
       <Footer />

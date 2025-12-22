@@ -3,12 +3,14 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
+import { useToast } from "../context/ToastContext";
 import { useNavigate } from "react-router-dom";
 
 const Wishlist = () => {
   const { wishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
   const navigate = useNavigate();
+  const { success } = useToast();
 
   // store quantity per product
   const [quantities, setQuantities] = useState({});
@@ -38,7 +40,7 @@ const Wishlist = () => {
 
     addToCart(cartItem);
     removeFromWishlist(shoe.id);
-    alert("Added to cart!");
+    success("Added to cart!");
   };
 
   return (
@@ -72,7 +74,7 @@ const Wishlist = () => {
                 {/* Quantity */}
                 <div className="flex items-center gap-3 mt-4">
                   <button
-                    className="w-8 h-8 border rounded-full"
+                    className="w-8 h-8 border rounded-full cursor-pointer hover:bg-gray-100"
                     onClick={() =>
                       updateQuantity(shoe.id, getQuantity(shoe.id) - 1)
                     }
@@ -83,7 +85,7 @@ const Wishlist = () => {
                     {getQuantity(shoe.id)}
                   </span>
                   <button
-                    className="w-8 h-8 border rounded-full"
+                    className="w-8 h-8 border rounded-full cursor-pointer hover:bg-gray-100"
                     onClick={() =>
                       updateQuantity(shoe.id, getQuantity(shoe.id) + 1)
                     }
@@ -96,7 +98,7 @@ const Wishlist = () => {
                 <div className="mt-4 flex flex-col gap-2">
                   <button
                     onClick={() => handleAddToCart(shoe)}
-                    className="px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 transition"
+                    className="px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 transition cursor-pointer"
                   >
                     Add to Cart
                   </button>
@@ -105,14 +107,14 @@ const Wishlist = () => {
                     onClick={() =>
                       navigate(`/customize?product=${shoe.id}`)
                     }
-                    className="px-3 py-2 rounded-full border text-xs font-semibold hover:border-black transition"
+                    className="px-3 py-2 rounded-full border text-xs font-semibold hover:border-black transition cursor-pointer"
                   >
                     Customize
                   </button>
 
                   <button
                     onClick={() => removeFromWishlist(shoe.id)}
-                    className="text-xs text-red-500 underline"
+                    className="text-xs text-red-500 underline cursor-pointer"
                   >
                     Remove
                   </button>

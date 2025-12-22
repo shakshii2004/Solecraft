@@ -2,7 +2,7 @@ const Subscribe = () => {
   return (
     <div className="py-20 px-5 text-center">
       <h2 className="text-2xl md:text-3xl font-bold">
-        Stay in the Loop!
+        Stay in the Loop! 
       </h2>
 
       <p className="mt-3 text-base text-gray-600">

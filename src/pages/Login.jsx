@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
@@ -18,9 +18,13 @@ const Login = () => {
 
     try {
       setIsSubmitting(true);
-      // frontend-only login, no backend
-      login(email.trim(), password.trim());
-      navigate("/");
+      const result = await login(email.trim(), password.trim());
+      
+      if (result.success) {
+        navigate("/");
+      } else {
+        setError(result.message);
+      }
     } catch (err) {
       setError(err.message || "Unable to log in.");
     } finally {
@@ -32,7 +36,7 @@ const Login = () => {
     <>
       <Navbar />
 
-      <main className="pt-24 px-5 md:px-10 pb-16 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 min-h-screen flex items-center">
+      <main className="pt-24 px-5 md:px-10 pb-16 bg-linear-to-br from-slate-950 via-slate-900 to-slate-800 min-h-screen flex items-center">
         <section className="w-full max-w-5xl mx-auto grid gap-10 md:grid-cols-2 items-center">
           {/* Left: brand / copy */}
           <div className="text-left text-slate-100 space-y-4">
@@ -80,6 +84,7 @@ const Login = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
+                  required
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-black"
                 />
               </div>
@@ -92,12 +97,12 @@ const Login = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter any password"
+                  placeholder="Enter your password"
+                  required
                   className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-black"
                 />
                 <p className="mt-1 text-[11px] text-gray-500">
-                  Use a strong password that you can remember. You can update it
-                  later from your account.
+                  Use a strong password that you can remember.
                 </p>
               </div>
 
@@ -109,6 +114,13 @@ const Login = () => {
                 {isSubmitting ? "Logging in..." : "Log in"}
               </button>
             </form>
+
+            <p className="mt-6 text-center text-xs text-gray-600">
+              Don't have an account?{" "}
+              <Link to="/register" className="text-black font-semibold hover:underline">
+                Sign up
+              </Link>
+            </p>
           </div>
         </section>
       </main>

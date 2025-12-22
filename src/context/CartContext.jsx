@@ -1,48 +1,128 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import api from "../api/axios";
 
 const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
-  const [items, setItems] = useState([]);
-  const [lastAdded, setLastAdded] = useState(null);
+  const [cart, setCart] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState(null);
 
-  const addToCart = (item) => {
-    setItems((prev) => [...prev, item]);
-    setLastAdded(item);
+  // Check localStorage for user on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("user");
+      setUser(stored ? JSON.parse(stored) : null);
+    } catch (error) {
+      console.error("Failed to parse stored user:", error);
+    }
+  }, []);
+
+  // Fetch cart from server when user logs in
+  const fetchCart = async () => {
+    if (!user) {
+      setCart(null);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data } = await api.get("/cart/viewcart");
+      setCart(data.cart || null);
+    } catch (error) {
+      console.error("Failed to fetch cart:", error);
+      setCart(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const removeItem = (id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
+  useEffect(() => {
+    fetchCart();
+  }, [user]);
+
+  const addToCart = async (sku, quantity = 1, customizations = {}) => {
+    try {
+      const payload = { sku, quantity };
+      
+      // Add customizations if provided
+      if (customizations.color) {
+        payload.color = customizations.color;
+      }
+      if (customizations.material) {
+        payload.material = customizations.material;
+      }
+      
+      await api.post("/cart/addItem", payload);
+      await fetchCart();
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Failed to add to cart",
+      };
+    }
   };
 
-  const clearCart = () => {
-    setItems([]);
-    setLastAdded(null);
+  const removeItem = async (sku) => {
+    try {
+      await api.delete(`/cart/remove/${sku}`);
+      await fetchCart();
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Failed to remove from cart",
+      };
+    }
+  };
+
+  const decreaseQuantity = async (sku) => {
+    try {
+      await api.patch(`/cart/decrease/${sku}`);
+      await fetchCart();
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Failed to update cart",
+      };
+    }
+  };
+
+  const clearCart = async () => {
+    try {
+      await api.delete("/cart/clear");
+      await fetchCart();
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.response?.data?.message || "Failed to clear cart",
+      };
+    }
   };
 
   const totalCount = useMemo(
-    () => items.reduce((sum, item) => sum + (item.quantity || 1), 0),
-    [items]
+    () => cart?.items?.reduce((sum, item) => sum + (item.quantity || 0), 0) || 0,
+    [cart]
   );
 
   const subtotal = useMemo(
-    () =>
-      items.reduce(
-        (sum, item) => sum + (item.price || 0) * (item.quantity || 1),
-        0
-      ),
-    [items]
+    () => cart?.totalAmount || 0,
+    [cart]
   );
 
   const value = {
-    items,
-    addToCart,
-    removeItem,
-    clearCart,
+    cart,
+    loading,
     totalCount,
     subtotal,
-    lastAdded,
-    setLastAdded,
+    addToCart,
+    removeItem,
+    decreaseQuantity,
+    clearCart,
+    refreshCart: fetchCart,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { products } from "../data/products";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { useWishlist } from "../context/WishlistContext";
+import api from "../api/axios";
 
 const categoryLabels = {
   lifestyle: "Lifestyle",
@@ -12,36 +12,45 @@ const categoryLabels = {
   limited: "Limited Drop",
 };
 
-const parsePrice = (priceString) => {
-  if (!priceString) return 0;
-  const numeric = priceString.replace(/[^\d]/g, "");
-  return Number(numeric || 0);
-};
-
-const parseDiscount = (discountString) => {
-  if (!discountString) return 0;
-  const numeric = discountString.replace(/[^\d]/g, "");
-  return Number(numeric || 0);
-};
-
 const Collection = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get("search") || "";
-
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const { data } = await api.get("/product/products");
+      setProducts(data.Products || data.products || []);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      setError("Failed to load products");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredAndSorted = useMemo(() => {
     const filtered = products.filter((p) => {
       const matchesCategory =
-        activeCategory === "all" || p.category === activeCategory;
+        activeCategory === "all" ||
+        (p.category && p.category.toLowerCase() === activeCategory.toLowerCase());
 
       const matchesSearch =
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase());
+        (p.title || p.name).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.description || "").toLowerCase().includes(searchQuery.toLowerCase());
 
       return matchesCategory && matchesSearch;
     });
@@ -49,17 +58,21 @@ const Collection = () => {
     const items = [...filtered];
 
     if (sortBy === "price-low") {
-      items.sort((a, b) => parsePrice(a.price) - parsePrice(b.price));
+      items.sort((a, b) => {
+        const priceA = a.variants?.[0]?.price || a.price || 0;
+        const priceB = b.variants?.[0]?.price || b.price || 0;
+        return priceA - priceB;
+      });
     } else if (sortBy === "price-high") {
-      items.sort((a, b) => parsePrice(b.price) - parsePrice(a.price));
-    } else if (sortBy === "discount") {
-      items.sort(
-        (a, b) => parseDiscount(b.discount) - parseDiscount(a.discount)
-      );
+      items.sort((a, b) => {
+        const priceA = a.variants?.[0]?.price || a.price || 0;
+        const priceB = b.variants?.[0]?.price || b.price || 0;
+        return priceB - priceA;
+      });
     }
 
     return items;
-  }, [activeCategory, sortBy, searchQuery]);
+  }, [products, activeCategory, sortBy, searchQuery]);
 
   const count = filteredAndSorted.length;
 
@@ -125,7 +138,6 @@ const Collection = () => {
                 <option value="featured">Featured</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
-                <option value="discount">Best Discount</option>
               </select>
             </div>
           </div>
@@ -134,114 +146,132 @@ const Collection = () => {
         {/* Count */}
         <div className="flex items-center justify-between mb-4 text-xs text-gray-500">
           <p>
-            Showing <span className="font-semibold text-gray-800">{count}</span>{" "}
+            Showing{" "}
+            <span className="font-semibold text-gray-800">{count}</span>{" "}
             styles
             {activeCategory !== "all" && (
               <span>
                 {" "}
                 in{" "}
                 <span className="font-semibold text-gray-800">
-                  {categoryLabels[activeCategory]}
+                  {categoryLabels[activeCategory] || activeCategory}
                 </span>
               </span>
             )}
           </p>
         </div>
 
-        {/* Products */}
-        <section className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {filteredAndSorted.map((shoe) => (
-            <article
-              key={shoe.id}
-              className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition overflow-hidden flex flex-col cursor-pointer"
-              onClick={() => navigate(`/product/${shoe.id}`)}
-            >
-              {/* Wishlist */}
-              <button
-                className="absolute top-3 right-3 z-20 text-lg"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  isInWishlist(shoe.id)
-                    ? removeFromWishlist(shoe.id)
-                    : addToWishlist(shoe);
-                }}
-              >
-                {isInWishlist(shoe.id) ? (
-                  <FaHeart className="text-red-500" />
-                ) : (
-                  <FaRegHeart className="text-gray-400 hover:text-red-500 transition" />
-                )}
-              </button>
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+            {error}
+          </div>
+        )}
 
-              {shoe.discount && (
-                <span className="absolute top-3 left-3 z-10 rounded-full bg-red-600 text-white text-xs font-semibold px-2 py-1">
-                  {shoe.discount}
-                </span>
-              )}
-
-              {shoe.category && (
-                <span className="absolute top-3 right-10 z-10 rounded-full bg-white/90 text-[10px] font-semibold px-2 py-1 text-gray-700 border border-gray-200">
-                  {categoryLabels[shoe.category]}
-                </span>
-              )}
-
-              <div className="bg-gray-50 px-4 pt-6 pb-4 flex-1 flex items-center justify-center">
-                <img
-                  src={shoe.image}
-                  alt={shoe.name}
-                  className="w-full h-40 object-contain group-hover:scale-105 transition"
-                />
-              </div>
-
-              <div className="px-4 py-4 text-left">
-                <h2 className="text-sm font-semibold line-clamp-2">
-                  {shoe.name}
-                </h2>
-
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-sm font-bold text-red-600">
-                    {shoe.price}
-                  </span>
-                  {shoe.mrp && (
-                    <span className="text-xs text-gray-400 line-through">
-                      {shoe.mrp}
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-3 text-xs text-gray-500 line-clamp-2">
-                  {shoe.description}
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <p className="text-gray-600">Loading products...</p>
+          </div>
+        ) : (
+          <>
+            {/* Products */}
+            {count === 0 ? (
+              <div className="flex items-center justify-center py-16">
+                <p className="text-gray-600">
+                  No products found matching your criteria.
                 </p>
-
-                <div className="mt-4 flex gap-2">
-                  <button
-                    className="flex-1 px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 transition"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/product/${shoe.id}`);
-                    }}
-                  >
-                    View details
-                  </button>
-                  <button
-                    className="px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black transition"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/customize?product=${shoe.id}`);
-                    }}
-                  >
-                    Customize
-                  </button>
-                </div>
               </div>
-            </article>
-          ))}
-        </section>
+            ) : (
+              <section className="grid gap-4 sm:gap-5 md:gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+                {filteredAndSorted.map((product) => (
+                  <article
+                    key={product._id || product.id}
+                    className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-2 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
+                    onClick={() => navigate(`/product/${product.slug || product._id || product.id}`)}
+                  >
+                    {/* Wishlist */}
+                    <button
+                      className="absolute top-3 right-3 z-20 text-lg"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        isInWishlist(product._id || product.id)
+                          ? removeFromWishlist(product._id || product.id)
+                          : addToWishlist({
+                              id: product._id || product.id,
+                              name: product.title || product.name,
+                              price: `₹${product.variants?.[0]?.price || product.price || 0}`,
+                              image:
+                                (product.imageUrl?.[0] || product.media?.[0]) ||
+                                product.image,
+                              description: product.description || "",
+                              category: product.category || "",
+                            });
+                      }}
+                    >
+                      {isInWishlist(product._id || product.id) ? (
+                        <FaHeart className="text-red-500" />
+                      ) : (
+                        <FaRegHeart className="text-gray-400 hover:text-red-500 transition" />
+                      )}
+                    </button>
 
-        {filteredAndSorted.length === 0 && (
-          <p className="text-center text-gray-500 mt-12">
-            No products found.
-          </p>
+                    <div className="bg-gray-50 px-4 pt-6 pb-4 flex-1 flex items-center justify-center min-h-[200px]">
+                      <img
+                        src={
+                          (product.imageUrl?.[0] || product.media?.[0]) ||
+                          product.image ||
+                          "/placeholder-shoe.jpg"
+                        }
+                        alt={product.title || product.name}
+                        className="w-full h-40 object-contain group-hover:scale-105 transition"
+                      />
+                    </div>
+
+                    <div className="px-4 py-4 text-left">
+                      <h2 className="text-sm font-semibold line-clamp-2 mb-2">
+                        {product.title || product.name}
+                      </h2>
+
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-base font-bold text-gray-900">
+                          ₹
+                          {(
+                            product.variants?.[0]?.price ||
+                            product.price ||
+                            0
+                          ).toFixed(0)}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 text-xs text-gray-500 line-clamp-2">
+                        {product.description}
+                      </p>
+
+                      <div className="mt-4 flex gap-2">
+                        <button
+                          className="flex-1 px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 transition"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/product/${product.slug || product._id || product.id}`);
+                          }}
+                        >
+                          View details
+                        </button>
+                        <button
+                          className="px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black transition"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/customize?product=${product._id || product.id}`);
+                          }}
+                        >
+                          Customize
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+          </>
         )}
       </main>
 
