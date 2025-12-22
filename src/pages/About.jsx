@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
+import akhandImg from '../assets/akhand.jpg';
+import sakhshiImg from '../assets/sakhshi.jpg';
 
 const About = () => {
   const [teamMembers, setTeamMembers] = useState([]);
@@ -17,12 +19,12 @@ const About = () => {
         { 
           username: 'Akhand0ps', 
           name: 'Akhand Pratap Singh',
-          directAvatar: 'https://avatars.githubusercontent.com/u/Akhand0ps?v=4'
+          avatar: akhandImg
         },
         { 
           username: 'shakshii2004', 
           name: 'Sakhshi',
-          directAvatar: 'https://avatars.githubusercontent.com/u/shakshii2004?v=4'
+          avatar: sakhshiImg
         },
         { username: null, name: 'Harsh Upadhayy' }
       ];
@@ -44,10 +46,8 @@ const About = () => {
 
             if (response.ok) {
               const data = await response.json();
-              console.log(`Successfully fetched ${member.username}:`, data.avatar_url);
               return {
                 ...member,
-                avatar: data.avatar_url,
                 bio: data.bio || 'Software Developer',
                 location: data.location,
                 profile: data.html_url,
@@ -55,21 +55,16 @@ const About = () => {
                 followers: data.followers,
               };
             } else {
-              console.warn(`GitHub API returned status ${response.status} for ${member.username}`);
-              // Fallback to direct avatar URL
               return {
                 ...member,
-                avatar: member.directAvatar,
                 profile: `https://github.com/${member.username}`,
                 bio: 'Software Developer'
               };
             }
           } catch (error) {
             console.error(`Failed to fetch ${member.username}:`, error.message);
-            // Fallback to direct avatar URL
             return {
               ...member,
-              avatar: member.directAvatar,
               profile: `https://github.com/${member.username}`,
               bio: 'Software Developer'
             };
