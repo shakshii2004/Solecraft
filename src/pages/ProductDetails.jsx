@@ -6,7 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useWishlist } from "../context/WishlistContext";
 import { useToast } from "../context/ToastContext";
-import api from "../api/axios";
+import { useProduct } from "../context/ProductContext";
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -15,6 +15,7 @@ const ProductDetails = () => {
   const { isAuthenticated } = useAuth();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { success, error: toastError } = useToast();
+  const { fetchProductById } = useProduct();
 
   const [product, setProduct] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
@@ -34,11 +35,11 @@ const ProductDetails = () => {
     try {
       setLoading(true);
       setError("");
-      const { data } = await api.get(`/product/${id}`);
-      setProduct(data.product);
+      const productData = await fetchProductById(id);
+      setProduct(productData);
       
-      if (data.product.variants && data.product.variants.length > 0) {
-        setSelectedVariant(data.product.variants[0]);
+      if (productData.variants && productData.variants.length > 0) {
+        setSelectedVariant(productData.variants[0]);
       }
       setSelectedImage(0);
       setQuantity(1);

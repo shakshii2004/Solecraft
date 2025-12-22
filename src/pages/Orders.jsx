@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -9,21 +9,50 @@ const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const location = useLocation();
+  
+  // Cache metadata
+  const ordersCacheRef = useRef(null);
+  const cacheTimeRef = useRef(null);
+  const isFetchingRef = useRef(false);
+  const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes for orders
+
+  // Check if cache is still valid
+  const isCacheValid = () => {
+    if (!cacheTimeRef.current) return false;
+    return Date.now() - cacheTimeRef.current < CACHE_DURATION;
+  };
 
   useEffect(() => {
     setLoading(true);
     fetchOrders();
   }, [location.pathname]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (forceRefresh = false) => {
+    // If cache is valid and not forcing refresh, use cached data
+    if (!forceRefresh && isCacheValid() && ordersCacheRef.current) {
+      setOrders(ordersCacheRef.current);
+      setLoading(false);
+      return;
+    }
+
+    // Prevent duplicate simultaneous requests
+    if (isFetchingRef.current) return;
+
+    isFetchingRef.current = true;
+    setLoading(true);
+
     try {
       const { data } = await api.get("/order/my");
-      setOrders(data.Allorders || data.orders || []);
+      const ordersData = data.Allorders || data.orders || [];
+      setOrders(ordersData);
+      ordersCacheRef.current = ordersData;
+      cacheTimeRef.current = Date.now();
     } catch (error) {
       setError("Failed to load orders");
       console.error("Error fetching orders:", error);
     } finally {
       setLoading(false);
+      isFetchingRef.current = false;
     }
   };
 

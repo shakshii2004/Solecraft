@@ -4,7 +4,7 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { useWishlist } from "../context/WishlistContext";
-import api from "../api/axios";
+import { useProduct } from "../context/ProductContext";
 
 const categoryLabels = {
   lifestyle: "Lifestyle",
@@ -17,30 +17,15 @@ const Collection = () => {
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get("search") || "";
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const { products, loading, error, fetchProducts } = useProduct();
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
 
+  // Fetch products once on component mount
   useEffect(() => {
     fetchProducts();
   }, []);
-
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const { data } = await api.get("/product/products");
-      setProducts(data.Products || data.products || []);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      setError("Failed to load products");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredAndSorted = useMemo(() => {
     const filtered = products.filter((p) => {

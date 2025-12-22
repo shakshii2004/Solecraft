@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/axios';
+import { useProduct } from '../../context/ProductContext';
 import AdminLayout from '../../components/AdminLayout';
 
 const ProductForm = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const { categories, fetchCategories, fetchProductById } = useProduct();
   const isEdit = !!slug;
 
-  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
@@ -30,19 +31,9 @@ const ProductForm = () => {
     }
   }, [slug]);
 
-  const fetchCategories = async () => {
-    try {
-      const { data } = await api.get('/cat/admin');
-      setCategories(data.AllCats || []);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-    }
-  };
-
   const fetchProduct = async () => {
     try {
-      const { data } = await api.get(`/product/${slug}`);
-      const product = data.product;
+      const product = await fetchProductById(slug);
       
       // Convert Decimal128 to number if needed
       const originalPrice = product.originalPrice ?? '';

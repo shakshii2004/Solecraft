@@ -3,10 +3,14 @@ import api from "../api/axios";
 
 const CartContext = createContext(null);
 
+const CART_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes for cart (more frequent changes)
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
+  const [cartCacheTime, setCartCacheTime] = useState(null);
+  const [isFetchingCart, setIsFetchingCart] = useState(false);
 
   // Check localStorage for user on mount
   useEffect(() => {
@@ -18,22 +22,39 @@ export const CartProvider = ({ children }) => {
     }
   }, []);
 
-  // Fetch cart from server when user logs in
-  const fetchCart = async () => {
+  // Check if cart cache is still valid
+  const isCartCacheValid = () => {
+    if (!cartCacheTime) return false;
+    return Date.now() - cartCacheTime < CART_CACHE_DURATION;
+  };
+
+  // Fetch cart from server when user logs in (with caching)
+  const fetchCart = async (forceRefresh = false) => {
     if (!user) {
       setCart(null);
       return;
     }
 
+    // If cache is valid and not forcing refresh, skip the API call
+    if (!forceRefresh && isCartCacheValid()) {
+      return;
+    }
+
+    // Prevent duplicate simultaneous requests
+    if (isFetchingCart) return;
+
+    setIsFetchingCart(true);
     setLoading(true);
     try {
       const { data } = await api.get("/cart/viewcart");
       setCart(data.cart || null);
+      setCartCacheTime(Date.now());
     } catch (error) {
       console.error("Failed to fetch cart:", error);
       setCart(null);
     } finally {
       setLoading(false);
+      setIsFetchingCart(false);
     }
   };
 
@@ -54,7 +75,8 @@ export const CartProvider = ({ children }) => {
       }
       
       await api.post("/cart/addItem", payload);
-      await fetchCart();
+      // Force refresh since cart changed
+      await fetchCart(true);
       return { success: true };
     } catch (error) {
       return {
@@ -67,7 +89,8 @@ export const CartProvider = ({ children }) => {
   const removeItem = async (sku) => {
     try {
       await api.delete(`/cart/remove/${sku}`);
-      await fetchCart();
+      // Force refresh since cart changed
+      await fetchCart(true);
       return { success: true };
     } catch (error) {
       return {
@@ -80,7 +103,8 @@ export const CartProvider = ({ children }) => {
   const decreaseQuantity = async (sku) => {
     try {
       await api.patch(`/cart/decrease/${sku}`);
-      await fetchCart();
+      // Force refresh since cart changed
+      await fetchCart(true);
       return { success: true };
     } catch (error) {
       return {
@@ -93,7 +117,8 @@ export const CartProvider = ({ children }) => {
   const clearCart = async () => {
     try {
       await api.delete("/cart/clear");
-      await fetchCart();
+      // Force refresh since cart changed
+      await fetchCart(true);
       return { success: true };
     } catch (error) {
       return {
@@ -122,7 +147,7 @@ export const CartProvider = ({ children }) => {
     removeItem,
     decreaseQuantity,
     clearCart,
-    refreshCart: fetchCart,
+    refreshCart: (force) => fetchCart(force),
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

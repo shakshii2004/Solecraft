@@ -34,6 +34,7 @@ import { CartProvider } from "./context/CartContext";
 import { AuthProvider } from "./context/AuthContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import { ToastProvider } from "./context/ToastContext";
+import { ProductProvider } from "./context/ProductContext";
 import AddedToCartToast from "./components/AddedToCartToast";
 
 // Loading component
@@ -49,34 +50,35 @@ const PageLoader = () => (
 function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <WishlistProvider>
-          <ToastProvider>
-            <BrowserRouter>
-              <AddedToCartToast />
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
-                  <Route path="/" element={<LandingPage />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/collection" element={<Collection />} />
-                  <Route path="/customize" element={<Customize />} />
-                  <Route path="/cart" element={<Cart />} />
-                  <Route path="/checkout" element={<Checkout />} />
-                  <Route path="/product/:id" element={<ProductDetails />} />
-                  <Route path="/wishlist" element={<Wishlist />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/register" element={<Register />} />
-                  <Route path="/orders" element={<Orders />} />
-                  <Route path="/orders/:ordernumber" element={<OrderDetail />} />
-                  <Route path="/orders-success" element={<OrderSuccess />} />
+      <ProductProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <ToastProvider>
+              <BrowserRouter>
+                <AddedToCartToast />
+                <Suspense fallback={<PageLoader />}>
+                  <Routes>
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/collection" element={<Collection />} />
+                    <Route path="/customize" element={<Customize />} />
+                    <Route path="/cart" element={<Cart />} />
+                    <Route path="/checkout" element={<Checkout />} />
+                    <Route path="/product/:id" element={<ProductDetails />} />
+                    <Route path="/wishlist" element={<Wishlist />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route path="/orders" element={<Orders />} />
+                    <Route path="/orders/:ordernumber" element={<OrderDetail />} />
+                    <Route path="/orders-success" element={<OrderSuccess />} />
 
-                  {/* Admin Routes */}
-                  <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="/admin/products" element={<AdminProducts />} />
-                  <Route path="/admin/products/new" element={<ProductForm />} />
-                  <Route path="/admin/products/:id" element={<ProductForm />} />
-                  <Route path="/admin/categories" element={<AdminCategories />} />
-                  <Route path="/admin/orders" element={<AdminOrders />} />
+                    {/* Admin Routes */}
+                    <Route path="/admin" element={<AdminDashboard />} />
+                    <Route path="/admin/products" element={<AdminProducts />} />
+                    <Route path="/admin/products/new" element={<ProductForm />} />
+                    <Route path="/admin/products/:id" element={<ProductForm />} />
+                    <Route path="/admin/categories" element={<AdminCategories />} />
+                    <Route path="/admin/orders" element={<AdminOrders />} />
 
                   {/* Footer Routes */}
                   <Route path="/faq" element={<FAQ />} />
@@ -89,6 +91,7 @@ function App() {
           </ToastProvider>
         </WishlistProvider>
       </CartProvider>
+    </ProductProvider>
     </AuthProvider>
   );
 }
