@@ -233,7 +233,7 @@ const Collection = () => {
 
                       <div className="mt-4 flex gap-2">
                         <button
-                          className="flex-1 px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 transition"
+                          className="flex-1 px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 cursor-pointer transition"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/product/${product.slug || product._id || product.id}`);
@@ -242,7 +242,7 @@ const Collection = () => {
                           View details
                         </button>
                         <button
-                          className="px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black transition"
+                          className="px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black cursor-pointer transition"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/customize?product=${product._id || product.id}`);
