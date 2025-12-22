@@ -175,7 +175,7 @@ const Collection = () => {
                   >
                     {/* Wishlist */}
                     <button
-                      className="absolute top-3 right-3 z-20 text-lg"
+                      className="absolute top-3 right-3 z-20 text-lg cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
                         isInWishlist(product._id || product.id)
