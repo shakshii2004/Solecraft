@@ -166,7 +166,7 @@ const Collection = () => {
                 </p>
               </div>
             ) : (
-              <section className="grid gap-4 sm:gap-5 md:gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+              <section className="grid gap-3 sm:gap-4 md:gap-5 lg:gap-6 grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {filteredAndSorted.map((product) => (
                   <article
                     key={product._id || product.id}
@@ -199,7 +199,7 @@ const Collection = () => {
                       )}
                     </button>
 
-                    <div className="bg-gray-50 px-4 pt-6 pb-4 flex-1 flex items-center justify-center min-h-[200px]">
+                    <div className="bg-gray-50 px-3 sm:px-4 pt-4 sm:pt-6 pb-3 sm:pb-4 flex-1 flex items-center justify-center min-h-[120px] sm:min-h-[160px] md:min-h-[200px]">
                       <img
                         src={
                           (product.imageUrl?.[0] || product.media?.[0]) ||
@@ -207,17 +207,17 @@ const Collection = () => {
                           "/placeholder-shoe.jpg"
                         }
                         alt={product.title || product.name}
-                        className="w-full h-40 object-contain group-hover:scale-105 transition"
+                        className="w-full h-24 sm:h-32 md:h-40 object-contain group-hover:scale-105 transition"
                       />
                     </div>
 
-                    <div className="px-4 py-4 text-left">
-                      <h2 className="text-sm font-semibold line-clamp-2 mb-2">
+                    <div className="px-3 sm:px-4 py-3 sm:py-4 text-left">
+                      <h2 className="text-xs sm:text-sm font-semibold line-clamp-2 mb-2">
                         {product.title || product.name}
                       </h2>
 
                       <div className="flex items-baseline gap-2">
-                        <span className="text-base font-bold text-gray-900">
+                        <span className="text-sm sm:text-base font-bold text-gray-900">
                           ₹
                           {(
                             product.variants?.[0]?.price ||
@@ -227,13 +227,13 @@ const Collection = () => {
                         </span>
                       </div>
 
-                      <p className="mt-3 text-xs text-gray-500 line-clamp-2">
+                      <p className="mt-2 sm:mt-3 text-xs text-gray-500 line-clamp-2">
                         {product.description}
                       </p>
 
-                      <div className="mt-4 flex gap-2">
+                      <div className="mt-3 sm:mt-4 flex flex-col xs:flex-row gap-2">
                         <button
-                          className="flex-1 px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 cursor-pointer transition"
+                          className="flex-1 px-2 sm:px-3 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-gray-900 cursor-pointer transition"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/product/${product.slug || product._id || product.id}`);
@@ -242,7 +242,7 @@ const Collection = () => {
                           View details
                         </button>
                         <button
-                          className="px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black cursor-pointer transition"
+                          className="px-2 sm:px-3 py-2 rounded-full border border-gray-300 text-xs font-semibold hover:border-black cursor-pointer transition whitespace-nowrap"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/customize?product=${product._id || product.id}`);
