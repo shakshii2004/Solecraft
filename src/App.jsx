@@ -36,6 +36,7 @@ import { WishlistProvider } from "./context/WishlistContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ProductProvider } from "./context/ProductContext";
 import AddedToCartToast from "./components/AddedToCartToast";
+import { Analytics } from "@vercel/analytics/react";
 
 // Loading component
 const PageLoader = () => (
@@ -56,6 +57,7 @@ function App() {
             <ToastProvider>
               <BrowserRouter>
                 <AddedToCartToast />
+                <Analytics />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     <Route path="/" element={<LandingPage />} />
